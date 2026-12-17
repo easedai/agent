@@ -20,6 +20,14 @@ type CacheConfig struct {
 	FailOnError     bool     `cli:"cache-fail-on-error"`
 }
 
+func cacheL1DirFlag() *cli.StringFlag {
+	return &cli.StringFlag{
+		Name:    "cache-l1-dir",
+		Usage:   "Optional local directory to check before downloading and populate after verified restores",
+		Sources: cli.EnvVars("BUILDKITE_AGENT_CACHE_L1_DIR"),
+	}
+}
+
 func cacheFlags() []cli.Flag {
 	return []cli.Flag{
 		&cli.StringSliceFlag{

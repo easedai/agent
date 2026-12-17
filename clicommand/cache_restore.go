@@ -70,6 +70,18 @@ downloaded directly using the agent's ambient credentials. The registry is
 selected by BUILDKITE_AGENT_CACHE_REGISTRY (or --registry); '~' selects the
 cluster default.
 
+Set BUILDKITE_AGENT_CACHE_L1_DIR (or --cache-l1-dir /mnt/cache/l1) to reuse
+downloads across jobs. After a registry match, the agent checks this directory
+for the blob by digest. It discards corrupt local copies, falls back to the
+configured store and caches verified downloads. Exact hits still refresh remote
+retention. Saves only write to the configured store. Leave the directory unset
+to disable L1. The environment variable also applies to cache exec and Git snapshots.
+
+Use a dedicated directory outside restore targets. Jobs sharing the volume can
+read and modify its contents. The agent verifies the digest against the registry
+before extraction, but this does not keep cached data private. The volume owner
+must prune the directory; the agent does not evict entries.
+
 Configuration File Format:
 
 The cache configuration file should be in YAML format. cache_key is an ordered
@@ -124,6 +136,7 @@ type CacheRestoreConfig struct {
 	GlobalConfig
 	APIConfig
 	CacheConfig
+	L1Dir           string        `cli:"cache-l1-dir"`
 	DownloadTimeout time.Duration `cli:"download-timeout"`
 }
 
@@ -132,6 +145,7 @@ var CacheRestoreCommand = &cli.Command{
 	Usage:       "Restores files from the cache",
 	Description: cacheRestoreHelpDescription,
 	Flags: slices.Concat(globalFlags(), apiFlags(), cacheFlags(), []cli.Flag{
+		cacheL1DirFlag(),
 		&cli.DurationFlag{
 			Name:    "download-timeout",
 			Usage:   "Shared download-active time limit across selected caches (Go duration; 0 disables)",
@@ -174,6 +188,7 @@ var CacheRestoreCommand = &cli.Command{
 		cacheCfg := cache.Config{
 			Registry:               cfg.Registry,
 			BucketURL:              cfg.BucketURL,
+			L1Dir:                  cfg.L1Dir,
 			Dir:                    dir,
 			CacheConfigFile:        cacheConfigFile,
 			Names:                  cfg.Names,
